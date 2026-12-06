@@ -1,26 +1,171 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reader</title>
 <style>
-  html,body{margin:0;height:100%;background:#14161a;color:#e6e8eb;font:14px/1.5 ui-sans-serif,system-ui,sans-serif}
-  #box{max-width:520px;margin:10vh auto;padding:26px;border:1px solid #2a2f37;border-radius:12px;background:#0f1115;text-align:center}
-  h1{font-size:16px;margin:0 0 6px;font-weight:600}
-  p{color:#8d949e;margin:0 0 18px;font-size:13px}
-  button{background:#2f6df6;border:0;color:#fff;border-radius:8px;padding:11px 20px;font:inherit;font-weight:600;cursor:pointer}
-  #st{margin-top:14px;font-size:12px;color:#8d949e;min-height:16px}
-  .drag{outline:2px dashed #2f6df6;outline-offset:-12px}
+  :root {
+    --bg: #090b10;
+    --card: rgba(18, 22, 31, 0.78);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-hover: rgba(79, 134, 255, 0.55);
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.16), transparent 55%),
+      radial-gradient(circle at 85% 90%, rgba(139, 92, 246, 0.10), transparent 45%);
+    color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #box {
+    width: 90%;
+    max-width: 440px;
+    padding: 36px 32px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--card);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    text-align: center;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  body.drag #box {
+    transform: scale(1.02);
+    border: 1.5px dashed var(--accent);
+    box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.15), 0 24px 60px rgba(0, 0, 0, 0.65);
+  }
+
+  .icon-wrap {
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 18px;
+    border-radius: 16px;
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #60a5fa;
+    transition: transform 0.2s ease;
+  }
+
+  body.drag .icon-wrap {
+    transform: translateY(-4px);
+  }
+
+  h1 {
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    margin: 0 0 6px;
+    font-weight: 700;
+  }
+
+  p {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 13.5px;
+  }
+
+  button {
+    width: 100%;
+    background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #fff;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    transition: all 0.15s ease;
+  }
+
+  button:hover {
+    background: linear-gradient(180deg, #4f8ff7 0%, #2b6cb0 100%);
+    box-shadow: 0 10px 24px rgba(37, 99, 235, 0.45);
+    transform: translateY(-1px);
+  }
+
+  button:active {
+    transform: scale(0.98);
+  }
+
+  .hint {
+    margin-top: 12px;
+    font-size: 12px;
+    color: #6b7280;
+  }
+
+  #progress-wrap {
+    display: none;
+    margin-top: 20px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 99px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  #progress-bar {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #60a5fa);
+    border-radius: 99px;
+    transition: width 0.15s ease;
+  }
+
+  #st {
+    margin-top: 10px;
+    font-size: 12px;
+    color: #93c5fd;
+    min-height: 18px;
+    font-weight: 500;
+  }
 </style>
-<div id="box">
-  <h1>HTML VIEWER</h1>
-  <p>Open a document to view it.</p>
-  <button id="pick">Choose file</button>
-  <div id="st"></div>
-  <input type="file" id="f" accept=".html,.htm" hidden>
-</div>
+</head>
+<body>
+  <div id="box">
+    <div class="icon-wrap">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+        <polyline points="14 2 14 8 20 8"></polyline>
+        <polyline points="10 13 8 15 10 17"></polyline>
+        <polyline points="14 13 16 15 14 17"></polyline>
+      </svg>
+    </div>
+    <h1>HTML VIEWER</h1>
+    <p>Select or drop a local HTML document to launch it.</p>
+    <button id="pick">Choose HTML File</button>
+    <div class="hint">Supports drag &amp; drop (.html, .htm)</div>
+    <div id="progress-wrap"><div id="progress-bar"></div></div>
+    <div id="st"></div>
+    <input type="file" id="f" accept=".html,.htm" hidden>
+  </div>
+
 <script>
 (function () {
-  var f = document.getElementById('f'), st = document.getElementById('st'),
-      pick = document.getElementById('pick');
+  var f = document.getElementById('f'),
+      st = document.getElementById('st'),
+      pick = document.getElementById('pick'),
+      pWrap = document.getElementById('progress-wrap'),
+      pBar = document.getElementById('progress-bar');
 
   // This shim gets injected at the very top of whatever HTML file you load
   var pointerShim = `<script>
@@ -115,25 +260,44 @@
   pick.onclick = function () { f.click(); };
   f.onchange = function () { if (f.files[0]) load(f.files[0]); };
   addEventListener('dragover', function (e) { e.preventDefault(); document.body.classList.add('drag'); });
-  addEventListener('dragleave', function () { document.body.classList.remove('drag'); });
+  addEventListener('dragleave', function (e) {
+    if (!e.relatedTarget) document.body.classList.remove('drag');
+  });
   addEventListener('drop', function (e) {
     e.preventDefault(); document.body.classList.remove('drag');
     var x = e.dataTransfer.files[0]; if (x) load(x);
   });
 
   function load(file) {
-    st.textContent = 'Reading ' + file.name + ' (' + Math.round(file.size / 1048576) + ' MB)…';
+    var mb = Math.max(1, Math.round(file.size / 1048576));
+    pWrap.style.display = 'block';
+    pBar.style.width = '5%';
+    st.textContent = 'Reading ' + file.name + ' (' + mb + ' MB)…';
+
     var r = new FileReader();
+    r.onprogress = function (e) {
+      if (e.lengthComputable) {
+        var pct = Math.round((e.loaded / e.total) * 100);
+        pBar.style.width = pct + '%';
+        st.textContent = 'Reading ' + file.name + ' (' + mb + ' MB) — ' + pct + '%';
+      }
+    };
     r.onload = function () {
+      pBar.style.width = '100%';
+      st.textContent = 'Launching…';
       // Prepend our shim right before the game's HTML
       var t = pointerShim + r.result;
-      try {
-        document.open(); document.write(t); document.close();
-      } catch (err) {
-        location.href = URL.createObjectURL(new Blob([t], { type: 'text/html' }));
-      }
+      setTimeout(function () {
+        try {
+          document.open(); document.write(t); document.close();
+        } catch (err) {
+          location.href = URL.createObjectURL(new Blob([t], { type: 'text/html' }));
+        }
+      }, 40);
     };
     r.readAsText(file);
   }
 })();
 </script>
+</body>
+</html>
