@@ -22,6 +22,96 @@
   var f = document.getElementById('f'), st = document.getElementById('st'),
       pick = document.getElementById('pick');
 
+  // This shim gets injected at the very top of whatever HTML file you load
+  var pointerShim = `<script>
+  (function() {
+    const EDGE_ZONE = 60;   // Pixels from screen edge to start spinning
+    const TURN_SPEED = 14;  // How fast the camera spins at the edge
+    let fakeLockedEl = null;
+    let lastX = null, lastY = null;
+    let curX = window.innerWidth / 2, curY = window.innerHeight / 2;
+
+    // 1. Trick the game into thinking Pointer Lock succeeded
+    Object.defineProperty(document, 'pointerLockElement', {
+      get: () => fakeLockedEl,
+      configurable: true
+    });
+
+    Element.prototype.requestPointerLock = function() {
+      fakeLockedEl = this;
+      document.dispatchEvent(new Event('pointerlockchange'));
+      return Promise.resolve();
+    };
+
+    document.exitPointerLock = function() {
+      fakeLockedEl = null;
+      lastX = null; lastY = null;
+      document.dispatchEvent(new Event('pointerlockchange'));
+    };
+
+    // 2. Allow pressing 'Q' or 'Escape' to toggle fake lock off/on if needed
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && fakeLockedEl) {
+        document.exitPointerLock();
+      }
+    }, true);
+
+    // 3. Helper to dispatch synthetic mousemove events with movementX/Y
+    function sendLook(dx, dy) {
+      if (!fakeLockedEl || (dx === 0 && dy === 0)) return;
+      const ev = new MouseEvent('mousemove', {
+        bubbles: true,
+        cancelable: true,
+        view: window,
+        clientX: curX,
+        clientY: curY
+      });
+      Object.defineProperty(ev, 'movementX', { value: dx });
+      Object.defineProperty(ev, 'movementY', { value: dy });
+      ev._isSynthetic = true;
+      fakeLockedEl.dispatchEvent(ev);
+    }
+
+    // 4. Track real mouse moves inside the window
+    window.addEventListener('mousemove', (e) => {
+      if (e._isSynthetic) return;
+      curX = e.clientX;
+      curY = e.clientY;
+      if (!fakeLockedEl) return;
+
+      if (lastX !== null && lastY !== null) {
+        sendLook(curX - lastX, curY - lastY);
+      }
+      lastX = curX;
+      lastY = curY;
+    }, true);
+
+    // 5. Continuous edge-scrolling loop (60fps)
+    setInterval(() => {
+      if (!fakeLockedEl) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      let dx = 0, dy = 0;
+
+      if (curX < EDGE_ZONE) {
+        dx = -TURN_SPEED * (1 - curX / EDGE_ZONE);
+      } else if (curX > w - EDGE_ZONE) {
+        dx = TURN_SPEED * (1 - (w - curX) / EDGE_ZONE);
+      }
+
+      if (curY < EDGE_ZONE) {
+        dy = -TURN_SPEED * (1 - curY / EDGE_ZONE);
+      } else if (curY > h - EDGE_ZONE) {
+        dy = TURN_SPEED * (1 - (h - curY) / EDGE_ZONE);
+      }
+
+      if (dx !== 0 || dy !== 0) {
+        sendLook(Math.round(dx), Math.round(dy));
+      }
+    }, 16);
+  })();
+  <\/script>`;
+
   pick.onclick = function () { f.click(); };
   f.onchange = function () { if (f.files[0]) load(f.files[0]); };
   addEventListener('dragover', function (e) { e.preventDefault(); document.body.classList.add('drag'); });
@@ -35,7 +125,8 @@
     st.textContent = 'Reading ' + file.name + ' (' + Math.round(file.size / 1048576) + ' MB)…';
     var r = new FileReader();
     r.onload = function () {
-      var t = r.result;
+      // Prepend our shim right before the game's HTML
+      var t = pointerShim + r.result;
       try {
         document.open(); document.write(t); document.close();
       } catch (err) {
