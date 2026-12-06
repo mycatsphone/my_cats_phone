@@ -20,8 +20,7 @@
 <script>
 (function () {
   var f = document.getElementById('f'), st = document.getElementById('st'),
-      pick = document.getElementById('pick'), box = document.getElementById('box'),
-      text = null;
+      pick = document.getElementById('pick');
 
   pick.onclick = function () { f.click(); };
   f.onchange = function () { if (f.files[0]) load(f.files[0]); };
@@ -36,41 +35,14 @@
     st.textContent = 'Reading ' + file.name + ' (' + Math.round(file.size / 1048576) + ' MB)…';
     var r = new FileReader();
     r.onload = function () {
-      text = r.result;
-      st.textContent = file.name + ' ready.';
-      showBtn();
-      launch();
+      var t = r.result;
+      try {
+        document.open(); document.write(t); document.close();
+      } catch (err) {
+        location.href = URL.createObjectURL(new Blob([t], { type: 'text/html' }));
+      }
     };
     r.readAsText(file);
-  }
-
-  function showBtn() {
-    if (document.getElementById('go')) return;
-    var b = document.createElement('button');
-    b.id = 'go';
-    b.textContent = 'Launch';
-    b.style.cssText = 'margin-top:12px;background:#2f6df6;color:#fff;border:0;border-radius:8px;padding:12px 22px;font:700 14px sans-serif;cursor:pointer';
-    b.onclick = launch;
-    box.appendChild(b);
-  }
-
-  function launch() {
-    if (!text) return;
-    var w = window.open('about:blank', '_blank');
-    if (!w) {
-      st.textContent = 'Popups blocked. Allow popups for this page, then press Launch.';
-      showBtn();
-      return;
-    }
-    var tail = '<script>document.addEventListener("pointerdown",function f(){document.removeEventListener("pointerdown",f);try{document.documentElement.requestFullscreen().catch(function(){})}catch(e){}},{once:true});<\/script>';
-    var doc = text.indexOf('</body>') > -1 ? text.replace('</body>', tail + '</body>') : text + tail;
-    try { w.moveTo(0, 0); w.resizeTo(screen.availWidth, screen.availHeight); } catch (e) {}
-    w.document.open();
-    w.document.write(doc);
-    w.document.close();
-    w.focus();
-    try { w.document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
-    st.textContent = 'Launched.';
   }
 })();
 </script>
