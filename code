@@ -1,0 +1,76 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reader</title>
+<style>
+  html,body{margin:0;height:100%;background:#14161a;color:#e6e8eb;font:14px/1.5 ui-sans-serif,system-ui,sans-serif}
+  #box{max-width:520px;margin:10vh auto;padding:26px;border:1px solid #2a2f37;border-radius:12px;background:#0f1115;text-align:center}
+  h1{font-size:16px;margin:0 0 6px;font-weight:600}
+  p{color:#8d949e;margin:0 0 18px;font-size:13px}
+  button{background:#2f6df6;border:0;color:#fff;border-radius:8px;padding:11px 20px;font:inherit;font-weight:600;cursor:pointer}
+  #st{margin-top:14px;font-size:12px;color:#8d949e;min-height:16px}
+  .drag{outline:2px dashed #2f6df6;outline-offset:-12px}
+</style>
+<div id="box">
+  <h1>Reader</h1>
+  <p>Open a document to view it.</p>
+  <button id="pick">Choose file</button>
+  <div id="st"></div>
+  <input type="file" id="f" accept=".html,.htm" hidden>
+</div>
+<script>
+(function () {
+  var f = document.getElementById('f'), st = document.getElementById('st'),
+      pick = document.getElementById('pick'), box = document.getElementById('box'),
+      text = null;
+
+  pick.onclick = function () { f.click(); };
+  f.onchange = function () { if (f.files[0]) load(f.files[0]); };
+  addEventListener('dragover', function (e) { e.preventDefault(); document.body.classList.add('drag'); });
+  addEventListener('dragleave', function () { document.body.classList.remove('drag'); });
+  addEventListener('drop', function (e) {
+    e.preventDefault(); document.body.classList.remove('drag');
+    var x = e.dataTransfer.files[0]; if (x) load(x);
+  });
+
+  function load(file) {
+    st.textContent = 'Reading ' + file.name + ' (' + Math.round(file.size / 1048576) + ' MB)…';
+    var r = new FileReader();
+    r.onload = function () {
+      text = r.result;
+      st.textContent = file.name + ' ready.';
+      showBtn();
+      launch();
+    };
+    r.readAsText(file);
+  }
+
+  function showBtn() {
+    if (document.getElementById('go')) return;
+    var b = document.createElement('button');
+    b.id = 'go';
+    b.textContent = 'Launch';
+    b.style.cssText = 'margin-top:12px;background:#2f6df6;color:#fff;border:0;border-radius:8px;padding:12px 22px;font:700 14px sans-serif;cursor:pointer';
+    b.onclick = launch;
+    box.appendChild(b);
+  }
+
+  function launch() {
+    if (!text) return;
+    var w = window.open('about:blank', '_blank');
+    if (!w) {
+      st.textContent = 'Popups blocked. Allow popups for this page, then press Launch.';
+      showBtn();
+      return;
+    }
+    var tail = '<script>document.addEventListener("pointerdown",function f(){document.removeEventListener("pointerdown",f);try{document.documentElement.requestFullscreen().catch(function(){})}catch(e){}},{once:true});<\/script>';
+    var doc = text.indexOf('</body>') > -1 ? text.replace('</body>', tail + '</body>') : text + tail;
+    try { w.moveTo(0, 0); w.resizeTo(screen.availWidth, screen.availHeight); } catch (e) {}
+    w.document.open();
+    w.document.write(doc);
+    w.document.close();
+    w.focus();
+    try { w.document.documentElement.requestFullscreen().catch(function () {}); } catch (e) {}
+    st.textContent = 'Launched.';
+  }
+})();
+</script>
